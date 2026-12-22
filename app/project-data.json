@@ -1,0 +1,32 @@
+{
+  "projects": [
+    {
+      "name": "Website refresh",
+      "owner": "Mona Patel",
+      "status": "On track",
+      "recentActivity": "Homepage direction approved; the team is moving into final design reviews.",
+      "priority": "High"
+    },
+    {
+      "name": "Mobile app launch",
+      "owner": "Jordan Lee",
+      "status": "At risk",
+      "recentActivity": "The release candidate is ready, with two accessibility issues still under review.",
+      "priority": "High"
+    },
+    {
+      "name": "Customer insights",
+      "owner": "Avery Chen",
+      "status": "In progress",
+      "recentActivity": "Research interviews are complete and findings are being synthesized.",
+      "priority": "Medium"
+    },
+    {
+      "name": "API performance",
+      "owner": "Sam Rivera",
+      "status": "Planning",
+      "recentActivity": "The team aligned on baseline metrics and is preparing the optimization plan.",
+      "priority": "Low"
+    }
+  ]
+}

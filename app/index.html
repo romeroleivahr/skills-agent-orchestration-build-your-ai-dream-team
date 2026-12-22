@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A clear, at-a-glance view of project progress and priorities.">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="dashboard" aria-labelledby="dashboard-title">
+      <header class="dashboard-header">
+        <div class="dashboard-intro">
+          <p class="eyebrow">Mona's workspace</p>
+          <h1 id="dashboard-title">Project Pulse</h1>
+          <p class="dashboard-description">A clear view of what's moving, what needs attention, and what comes next.</p>
+        </div>
+        <p class="workspace-badge"><span class="workspace-badge__dot" aria-hidden="true"></span>Portfolio overview</p>
+      </header>
+
+      <section class="summary-grid" aria-label="Project summary">
+        <article class="summary-card">
+          <p class="summary-card__label">Projects</p>
+          <p class="summary-card__value" id="project-count">--</p>
+          <p class="summary-card__detail">Across your portfolio</p>
+        </article>
+        <article class="summary-card summary-card--positive">
+          <p class="summary-card__label">On track</p>
+          <p class="summary-card__value" id="on-track-count">--</p>
+          <p class="summary-card__detail">Moving as planned</p>
+        </article>
+        <article class="summary-card summary-card--attention">
+          <p class="summary-card__label">High priority</p>
+          <p class="summary-card__value" id="high-priority-count">--</p>
+          <p class="summary-card__detail">Worth a closer look</p>
+        </article>
+      </section>
+
+      <section class="projects-section" aria-labelledby="projects-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">The latest</p>
+            <h2 id="projects-heading">Your projects</h2>
+          </div>
+          <p class="section-caption">Status, momentum, and priorities at a glance</p>
+        </div>
+        <div class="project-grid" id="project-grid" aria-live="polite">
+          <p class="empty-state" id="project-message" role="status">Loading projects...</p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const projectGrid = document.querySelector("#project-grid");
+      const projectMessage = document.querySelector("#project-message");
+      const projectCount = document.querySelector("#project-count");
+      const onTrackCount = document.querySelector("#on-track-count");
+      const highPriorityCount = document.querySelector("#high-priority-count");
+      const requiredFields = ["name", "owner", "status", "recentActivity", "priority"];
+
+      function createProjectCard(project, index) {
+        const card = document.createElement("article");
+        card.className = "project-card";
+        card.setAttribute("aria-labelledby", `project-name-${index}`);
+
+        const header = document.createElement("div");
+        header.className = "project-card__header";
+
+        const titleGroup = document.createElement("div");
+        const name = document.createElement("h3");
+        name.className = "project-card__name";
+        name.id = `project-name-${index}`;
+        name.textContent = project.name;
+
+        const owner = document.createElement("p");
+        owner.className = "project-card__owner";
+        owner.textContent = `Owner: ${project.owner}`;
+        titleGroup.append(name, owner);
+
+        const status = document.createElement("span");
+        status.className = `project-card__status project-card__status--${styleToken(project.status)}`;
+        status.textContent = project.status;
+        header.append(titleGroup, status);
+
+        const activity = document.createElement("p");
+        activity.className = "project-card__activity";
+        activity.textContent = project.recentActivity;
+
+        const footer = document.createElement("div");
+        footer.className = "project-card__footer";
+        const activityLabel = document.createElement("span");
+        activityLabel.className = "project-card__activity-label";
+        activityLabel.textContent = "Recent activity";
+
+        const priority = document.createElement("span");
+        priority.className = `project-card__priority project-card__priority--${styleToken(project.priority)}`;
+        priority.textContent = `${project.priority} priority`;
+        footer.append(activityLabel, priority);
+
+        card.append(header, activity, footer);
+        return card;
+      }
+
+      function styleToken(value) {
+        return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      }
+
+      async function loadProjects() {
+        try {
+          const response = await fetch("project-data.json");
+          if (!response.ok) {
+            throw new Error(`Project data request failed with status ${response.status}.`);
+          }
+
+          const data = await response.json();
+          if (!data || !Array.isArray(data.projects)) {
+            throw new Error('Project data must contain a top-level "projects" array.');
+          }
+
+          const projects = data.projects;
+          const hasRequiredFields = projects.every((project) =>
+            project &&
+            requiredFields.every((field) =>
+              typeof project[field] === "string" && project[field].trim().length > 0
+            )
+          );
+          if (!hasRequiredFields) {
+            throw new Error("Every project must include a non-empty name, owner, status, recentActivity, and priority.");
+          }
+
+          projectCount.textContent = String(projects.length);
+          onTrackCount.textContent = String(
+            projects.filter((project) => project.status.toLowerCase() === "on track").length
+          );
+          highPriorityCount.textContent = String(
+            projects.filter((project) => project.priority.toLowerCase() === "high").length
+          );
+
+          if (projects.length === 0) {
+            projectMessage.textContent = "No projects yet. Your project updates will appear here.";
+            return;
+          }
+
+          projectMessage.remove();
+          projects.forEach((project, index) => {
+            projectGrid.append(createProjectCard(project, index));
+          });
+        } catch (error) {
+          console.error("Unable to load Project Pulse project data.", error);
+          projectMessage.setAttribute("role", "alert");
+          projectMessage.textContent = "Project data could not be loaded. Check project-data.json and the local server, then refresh.";
+        }
+      }
+
+      loadProjects();
+    </script>
+  </body>
+</html>
